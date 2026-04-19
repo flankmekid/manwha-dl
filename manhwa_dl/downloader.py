@@ -4,6 +4,7 @@ import logging
 import os
 import random
 import time
+import xml.etree.ElementTree as ET
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -148,6 +149,15 @@ class _ChapterStats:
 
 
 # ── Progress helpers ──────────────────────────────────────────────────────────
+
+
+def _make_comic_info(series_title: str, chapter: ChapterInfo) -> str:
+    root = ET.Element("ComicInfo")
+    ET.SubElement(root, "Series").text = series_title
+    ET.SubElement(root, "Number").text = f"{chapter.number:g}"
+    if chapter.title:
+        ET.SubElement(root, "Title").text = chapter.title
+    return '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(root, encoding="unicode")
 
 
 def _make_progress(c: Console) -> Progress:
@@ -342,6 +352,7 @@ class Downloader:
                     progress.update(chapter_id, advance=1, extra=stats.speed_str)
 
             with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as zf:
+                zf.writestr("ComicInfo.xml", _make_comic_info(series_title, chapter))
                 for name in sorted(results):
                     zf.writestr(name, results[name])
 

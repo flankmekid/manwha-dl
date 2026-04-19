@@ -78,13 +78,22 @@ class AsuraSource(BaseSource):
         slug = self._slug(series_url)
         if slug not in self._series_cache:
             data = self._get(f"series/{slug}")
-            if not isinstance(data, dict) or "series" not in data:
-                keys = list(data.keys()) if isinstance(data, dict) else type(data).__name__
+            if not isinstance(data, dict):
+                raise ValueError(f"Unexpected non-dict response for slug {slug!r}")
+
+            # The API alternates between {"series": {...}} and {"data": {...}}.
+            # When the outer key is "data", the value may itself be a wrapper
+            # containing a nested "series" dict.
+            candidate = data.get("series") or data.get("data")
+            if isinstance(candidate, dict) and "title" not in candidate:
+                candidate = candidate.get("series") or candidate
+
+            if not isinstance(candidate, dict) or "title" not in candidate:
                 raise ValueError(
-                    f"Unexpected API response for slug {slug!r} — "
-                    f"expected a 'series' key, got: {keys}"
+                    f"Cannot locate series data for slug {slug!r}. "
+                    f"Top-level keys: {list(data.keys())}"
                 )
-            self._series_cache[slug] = data["series"]
+            self._series_cache[slug] = candidate
         return self._series_cache[slug]
 
     # ------------------------------------------------------------------

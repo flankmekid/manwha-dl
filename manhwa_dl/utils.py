@@ -17,7 +17,11 @@ def sanitize_filename(name: str) -> str:
 
 
 def _chapter_stem(chapter: float) -> str:
-    return f"ch{chapter:06.1f}".rstrip("0").rstrip(".")
+    if chapter % 1 == 0:
+        return f"Ch.{int(chapter):03d}"
+    s = f"{chapter:.4f}".rstrip("0")
+    int_str, dec_str = s.split(".")
+    return f"Ch.{int(int_str):03d}.{dec_str}"
 
 
 def chapter_dir(base: Path, series: str, chapter: float) -> Path:
